@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"rex/internal/protocol"
+	"vouch/internal/protocol"
 )
 
 // autoMode is the temporary auto-approve mode: for a limited time every
@@ -12,7 +12,7 @@ import (
 // that match the blocklist, cannot be analyzed, or target other servers stay
 // pending as usual (and time out if nobody approves them).
 //
-// The mode lives only in memory: restarting rexd turns it off.
+// The mode lives only in memory: restarting vouchd turns it off.
 type autoMode struct {
 	active     bool
 	startedAt  time.Time

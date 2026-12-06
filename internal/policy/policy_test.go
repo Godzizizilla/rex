@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"rex/internal/config"
+	"vouch/internal/config"
 )
 
 func testConfig() *config.Config {

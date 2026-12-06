@@ -4,7 +4,7 @@ import SwiftUI
 import UserNotifications
 
 @main
-struct RexApp: App {
+struct VouchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        signal(SIGPIPE, SIG_IGN) // writing to a dead rexd must not kill the app
+        signal(SIGPIPE, SIG_IGN) // writing to a dead vouchd must not kill the app
         Settings.registerDefaults()
         NSApp.setActivationPolicy(.accessory)
 
@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Opening Rex again (Finder, Spotlight, `open -a Rex`) shows the main window.
+    /// Opening Vouch again (Finder, Spotlight, `open -a Vouch`) shows the main window.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         mainWindow.show()
         return true
@@ -100,9 +100,9 @@ struct MenuBarContent: View {
 
     var body: some View {
         if !state.connected {
-            Text("rexd 未运行")
+            Text("vouchd 未运行")
             if let e = state.daemonError { Text(e) }
-            Button("重启 rexd") { state.restartDaemon() }
+            Button("重启 vouchd") { state.restartDaemon() }
             Divider()
         }
 
@@ -139,9 +139,9 @@ struct MenuBarContent: View {
         }
 
         Divider()
-        Button("打开 Rex…") { AppDelegate.shared?.mainWindow.show() }
+        Button("打开 Vouch…") { AppDelegate.shared?.mainWindow.show() }
             .keyboardShortcut(",")
-        Button("退出 Rex") { NSApp.terminate(nil) }
+        Button("退出 Vouch") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }
@@ -160,7 +160,7 @@ final class HotKeys {
         let id = nextID
         nextID += 1
         var ref: EventHotKeyRef?
-        let hotKeyID = EventHotKeyID(signature: OSType(0x5245_5844), id: id) // 'REXD'
+        let hotKeyID = EventHotKeyID(signature: OSType(0x5245_5844), id: id) // 'VOUCHD'
         if RegisterEventHotKey(key, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
             refs.append(ref)
             Self.actions[id] = action
@@ -221,10 +221,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    func notifyPending(_ r: RexRequest) {
+    func notifyPending(_ r: VouchRequest) {
         guard enabled else { return }
         let c = UNMutableNotificationContent()
-        c.title = "Rex · \(r.server)"
+        c.title = "Vouch · \(r.server)"
         c.subtitle = r.desc
         c.body = r.summary
         c.categoryIdentifier = r.isRisky ? "RISKY" : "REQUEST"
@@ -235,7 +235,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func notifyNotice(_ n: Notice) {
         guard enabled else { return }
         let c = UNMutableNotificationContent()
-        c.title = "Rex"
+        c.title = "Vouch"
         c.body = n.text
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: n.id.uuidString, content: c, trigger: nil))
     }

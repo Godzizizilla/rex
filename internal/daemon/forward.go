@@ -10,12 +10,12 @@ import (
 	"syscall"
 	"time"
 
-	"rex/internal/protocol"
+	"vouch/internal/protocol"
 )
 
-// forward is a running `ssh -N -L` process owned by rexd. Forwards outlive
-// the rex invocation that opened them and are closed on expiry, on request,
-// or when rexd exits. They only ever listen on 127.0.0.1.
+// forward is a running `ssh -N -L` process owned by vouchd. Forwards outlive
+// the vouch invocation that opened them and are closed on expiry, on request,
+// or when vouchd exits. They only ever listen on 127.0.0.1.
 type forward struct {
 	info    protocol.Forward
 	cancel  context.CancelFunc
@@ -151,7 +151,7 @@ func (d *Daemon) stopAllForwards() {
 	fwds := d.forwards
 	d.forwards = make(map[int]*forward)
 	for _, f := range fwds {
-		f.closing = "rexd exiting"
+		f.closing = "vouchd exiting"
 	}
 	d.mu.Unlock()
 	for _, f := range fwds {

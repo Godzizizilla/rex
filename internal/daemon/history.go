@@ -8,7 +8,7 @@ import (
 	"os"
 	"sync"
 
-	"rex/internal/protocol"
+	"vouch/internal/protocol"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 	historyKeep      = 2000     // lines kept when compacting
 )
 
-// history persists finished requests as JSON lines in ~/.rex/history.jsonl.
+// history persists finished requests as JSON lines in ~/.vouch/history.jsonl.
 type history struct {
 	path string
 	mu   sync.Mutex

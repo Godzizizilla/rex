@@ -10,7 +10,7 @@ enum Palette {
 
 /// Shows what a request will do. Used by the island and the main window.
 struct RequestBody: View {
-    let request: RexRequest
+    let request: VouchRequest
     var compact = false
     var showTitle = true
 
@@ -242,7 +242,7 @@ struct DiffBox: View {
 
 /// Approve / reject / whitelist buttons for a pending request.
 struct DecisionBar: View {
-    let request: RexRequest
+    let request: VouchRequest
     let state: AppState
     /// Buttons ignore clicks until this date, so a panel that pops up under
     /// the cursor can't be approved by accident.
@@ -272,7 +272,7 @@ struct DecisionBar: View {
             mode = .buttons
             feedback = ""
         }
-        .onReceive(NotificationCenter.default.publisher(for: .rexBeginReject)) { n in
+        .onReceive(NotificationCenter.default.publisher(for: .vouchBeginReject)) { n in
             if (n.object as? Int) == request.id { mode = .reject }
         }
     }
@@ -421,7 +421,7 @@ struct HoldButton: View {
 
 /// Ring that empties as the approval deadline approaches.
 struct DeadlineRing: View {
-    let request: RexRequest
+    let request: VouchRequest
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in

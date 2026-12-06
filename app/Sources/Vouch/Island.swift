@@ -218,10 +218,10 @@ final class IslandController {
         moveToMouseScreen()
         setMode(.expanded)
         focusForTyping()
-        NotificationCenter.default.post(name: .rexBeginReject, object: model.selectedID)
+        NotificationCenter.default.post(name: .vouchBeginReject, object: model.selectedID)
     }
 
-    var selectedRequest: RexRequest? {
+    var selectedRequest: VouchRequest? {
         guard let id = model.selectedID else { return nil }
         return state.requests[id]
     }
@@ -293,10 +293,10 @@ final class IslandController {
 
     private var snapshotCount = 0
 
-    /// Development aid: with REX_SNAPSHOT_DIR set, the island is rendered to
+    /// Development aid: with VOUCH_SNAPSHOT_DIR set, the island is rendered to
     /// PNG files after each layout (no screen recording permission needed).
     private func snapshotForDevelopment() {
-        guard let dir = ProcessInfo.processInfo.environment["REX_SNAPSHOT_DIR"], model.mode != .hidden else { return }
+        guard let dir = ProcessInfo.processInfo.environment["VOUCH_SNAPSHOT_DIR"], model.mode != .hidden else { return }
         snapshotCount += 1
         let n = snapshotCount
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
@@ -310,7 +310,7 @@ final class IslandController {
 }
 
 extension Notification.Name {
-    static let rexBeginReject = Notification.Name("rexBeginReject")
+    static let vouchBeginReject = Notification.Name("vouchBeginReject")
 }
 
 private struct SizeKey: PreferenceKey {

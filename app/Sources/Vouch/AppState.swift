@@ -1,11 +1,11 @@
 import AppKit
 import Observation
 
-/// Everything the UI shows, fed by control events from rexd.
+/// Everything the UI shows, fed by control events from vouchd.
 @MainActor
 @Observable
 final class AppState {
-    var requests: [Int: RexRequest] = [:]
+    var requests: [Int: VouchRequest] = [:]
     var daemon = DaemonState.empty
     var config: ConfigView?
     var connected = false
@@ -14,19 +14,19 @@ final class AppState {
 
     /// Called after every change, for AppKit parts (island panel, notifications).
     @ObservationIgnored var onChange: (() -> Void)?
-    @ObservationIgnored var onNewPending: ((RexRequest) -> Void)?
-    @ObservationIgnored var onDecided: ((RexRequest) -> Void)?
+    @ObservationIgnored var onNewPending: ((VouchRequest) -> Void)?
+    @ObservationIgnored var onDecided: ((VouchRequest) -> Void)?
     @ObservationIgnored var onNotice: ((Notice) -> Void)?
 
     @ObservationIgnored private let client = DaemonClient()
     @ObservationIgnored private var quitting = false
     @ObservationIgnored private var restartScheduled = false
 
-    var pending: [RexRequest] {
+    var pending: [VouchRequest] {
         requests.values.filter(\.isPending).sorted { $0.id < $1.id }
     }
 
-    var recent: [RexRequest] {
+    var recent: [VouchRequest] {
         requests.values.sorted { $0.id > $1.id }
     }
 
@@ -73,7 +73,7 @@ final class AppState {
 
     private func daemonExited(_ message: String) {
         connected = false
-        daemonError = message.isEmpty ? "rexd 已退出" : message
+        daemonError = message.isEmpty ? "vouchd 已退出" : message
         // Requests can no longer be decided; drop them from the island.
         for (id, r) in requests where r.isPending {
             var c = r

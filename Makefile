@@ -3,28 +3,28 @@ APPDIR ?= /Applications
 
 .PHONY: build test app install install-app clean
 
-# CLI binaries: bin/rex, bin/rexd
+# CLI binaries: bin/vouch, bin/vouchd
 build:
-	go build -o bin/rex ./cmd/rex
-	go build -o bin/rexd ./cmd/rexd
+	go build -o bin/vouch ./cmd/vouch
+	go build -o bin/vouchd ./cmd/vouchd
 
 test:
 	go vet ./...
 	go test -race ./...
 
-# macOS app with rexd and rex bundled: build/Rex.app
+# macOS app with vouchd and vouch bundled: build/Vouch.app
 app:
 	./scripts/build-app.sh
 
-# Install the rex CLI (used by agents) and rexd.
+# Install the vouch CLI (used by agents) and vouchd.
 install: build
-	cp bin/rex $(PREFIX)/rex
-	cp bin/rexd $(PREFIX)/rexd
+	cp bin/vouch $(PREFIX)/vouch
+	cp bin/vouchd $(PREFIX)/vouchd
 
-# Install Rex.app into /Applications.
+# Install Vouch.app into /Applications.
 install-app: app
-	rm -rf "$(APPDIR)/Rex.app"
-	cp -R build/Rex.app "$(APPDIR)/Rex.app"
+	rm -rf "$(APPDIR)/Vouch.app"
+	cp -R build/Vouch.app "$(APPDIR)/Vouch.app"
 
 clean:
 	rm -rf bin/ build/ app/.build

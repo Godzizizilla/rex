@@ -26,7 +26,7 @@ final class MainWindowController {
 
     private static let defaultSize = NSSize(width: 1120, height: 720)
     private static let minSize = NSSize(width: 900, height: 560)
-    private static let autosaveName = "RexMainWindow"
+    private static let autosaveName = "VouchMainWindow"
 
     init(state: AppState) { self.state = state }
 
@@ -36,7 +36,7 @@ final class MainWindowController {
             let w = NSWindow(contentRect: NSRect(origin: .zero, size: Self.defaultSize),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "Rex"
+            w.title = "Vouch"
             w.isReleasedWhenClosed = false
             w.toolbarStyle = .unified
             let host = NSHostingController(rootView: MainView(state: state, navigation: navigation))
@@ -54,7 +54,7 @@ final class MainWindowController {
         window?.makeKeyAndOrderFront(nil)
 
         // Development aid, see IslandController.snapshotForDevelopment.
-        if let dir = ProcessInfo.processInfo.environment["REX_SNAPSHOT_DIR"] {
+        if let dir = ProcessInfo.processInfo.environment["VOUCH_SNAPSHOT_DIR"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 guard let view = self?.window?.contentView,
                       let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
@@ -135,12 +135,12 @@ struct DaemonStatus: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Circle().fill(state.connected ? Palette.ok : Palette.danger).frame(width: 8, height: 8)
-                Text(state.connected ? "rexd 运行中" : "rexd 未连接").font(.caption).foregroundStyle(.secondary)
+                Text(state.connected ? "vouchd 运行中" : "vouchd 未连接").font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
             if let e = state.daemonError, !state.connected {
                 Text(e).font(.caption2).foregroundStyle(.secondary).lineLimit(4)
-                Button("重启 rexd") { state.restartDaemon() }.controlSize(.small)
+                Button("重启 vouchd") { state.restartDaemon() }.controlSize(.small)
             }
         }
     }
@@ -153,7 +153,7 @@ struct RequestsView: View {
     @State private var selection: Int?
     @State private var filter = "all"
 
-    private var items: [RexRequest] {
+    private var items: [VouchRequest] {
         state.recent.filter { r in
             switch filter {
             case "pending": return r.isPending
@@ -217,7 +217,7 @@ struct RequestsView: View {
     }
 }
 
-extension RexRequest {
+extension VouchRequest {
     var statusColor: Color {
         switch status {
         case "pending": return Palette.warn
@@ -230,7 +230,7 @@ extension RexRequest {
 }
 
 struct RequestRow: View {
-    let request: RexRequest
+    let request: VouchRequest
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -264,7 +264,7 @@ struct RequestRow: View {
 
 /// Status as a colored dot with a neutral label, so it stays readable on a selected row.
 struct StatusBadge: View {
-    let request: RexRequest
+    let request: VouchRequest
 
     var body: some View {
         HStack(spacing: 4) {
@@ -278,7 +278,7 @@ struct StatusBadge: View {
 }
 
 struct StatusPill: View {
-    let request: RexRequest
+    let request: VouchRequest
 
     var body: some View {
         HStack(spacing: 5) {
@@ -310,7 +310,7 @@ struct DetailCard<Content: View>: View {
 }
 
 struct RequestDetail: View {
-    let request: RexRequest
+    let request: VouchRequest
     let state: AppState
 
     var body: some View {
@@ -600,11 +600,11 @@ struct SettingsView: View {
                 HStack {
                     Button("编辑配置") { if let p = state.config?.path { NSWorkspace.shared.open(URL(fileURLWithPath: p)) } }
                     Button("重新加载配置") { state.reloadConfig() }
-                    Button("重启 rexd") { state.restartDaemon() }
+                    Button("重启 vouchd") { state.restartDaemon() }
                 }
             }
             Section("Agent") {
-                Text("安装 Claude Code Skill，让 Agent 知道如何使用 rex（写入 ~/.claude/skills/rex/SKILL.md）。")
+                Text("安装 Claude Code Skill，让 Agent 知道如何使用 vouch（写入 ~/.claude/skills/vouch/SKILL.md）。")
                     .font(.callout).foregroundStyle(.secondary)
                 HStack {
                     Button("安装 Skill") { installSkill() }
@@ -617,13 +617,13 @@ struct SettingsView: View {
     }
 
     private func installSkill() {
-        let rex = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/rex")
-        guard FileManager.default.isExecutableFile(atPath: rex.path) else {
-            skillMessage = "App 内未找到 rex，请在终端运行：rex skill install"
+        let vouch = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/vouch")
+        guard FileManager.default.isExecutableFile(atPath: vouch.path) else {
+            skillMessage = "App 内未找到 vouch，请在终端运行：vouch skill install"
             return
         }
         let p = Process()
-        p.executableURL = rex
+        p.executableURL = vouch
         p.arguments = ["skill", "install"]
         let out = Pipe()
         p.standardOutput = out

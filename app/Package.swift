@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Rex",
+    name: "Vouch",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "Rex",
-            path: "Sources/Rex",
+            name: "Vouch",
+            path: "Sources/Vouch",
             linkerSettings: [.linkedFramework("Carbon")]
         ),
     ]

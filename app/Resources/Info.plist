@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleExecutable</key>
-	<string>Rex</string>
+	<string>Vouch</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.rex.app</string>
+	<string>dev.vouch.app</string>
 	<key>CFBundleName</key>
-	<string>Rex</string>
+	<string>Vouch</string>
 	<key>CFBundleDisplayName</key>
-	<string>Rex</string>
+	<string>Vouch</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

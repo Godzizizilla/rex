@@ -1,10 +1,10 @@
-// Package protocol defines the two wire protocols spoken by rexd:
+// Package protocol defines the two wire protocols spoken by vouchd:
 //
-//   - the agent protocol, NDJSON over the Unix socket ~/.rex/rex.sock, used by
-//     the rex CLI to submit requests and stream results;
-//   - the control protocol, NDJSON over rexd's stdin/stdout, used by Rex.app to
+//   - the agent protocol, NDJSON over the Unix socket ~/.vouch/vouch.sock, used by
+//     the vouch CLI to submit requests and stream results;
+//   - the control protocol, NDJSON over vouchd's stdin/stdout, used by Vouch.app to
 //     observe requests and approve or reject them. Only the process that
-//     spawned rexd holds these pipes, so an agent cannot approve its own
+//     spawned vouchd holds these pipes, so an agent cannot approve its own
 //     requests by talking to the socket.
 //
 // Timestamps are Unix milliseconds. []byte fields are base64 encoded.
@@ -12,17 +12,17 @@
 package protocol
 
 import (
-	"rex/internal/config"
-	"rex/internal/policy"
+	"vouch/internal/config"
+	"vouch/internal/policy"
 )
 
 // Version is bumped on incompatible protocol changes.
 const Version = 2
 
-// ExitRexError is the exit code of rex when rex itself fails (rejected,
+// ExitVouchError is the exit code of vouch when vouch itself fails (rejected,
 // approval timeout, daemon unreachable, ...). Like ssh, every other exit code
 // comes from the remote command.
-const ExitRexError = 255
+const ExitVouchError = 255
 
 // Request kinds.
 const (
@@ -100,7 +100,7 @@ func (r *Request) Done() bool {
 	return false
 }
 
-// --- Agent protocol (rex CLI <-> rexd over the Unix socket) ---
+// --- Agent protocol (vouch CLI <-> vouchd over the Unix socket) ---
 
 // Agent message types sent by the CLI.
 const (
@@ -116,7 +116,7 @@ const (
 	AgentCancel       = "cancel"
 )
 
-// AgentMsg is sent by the rex CLI. The first message on a connection opens
+// AgentMsg is sent by the vouch CLI. The first message on a connection opens
 // a request; a later {"type":"cancel"} (or closing the connection) withdraws
 // it, killing the remote command if it is already running.
 type AgentMsg struct {
@@ -139,7 +139,7 @@ type AgentMsg struct {
 	ForwardID  int    `json:"forward_id,omitempty"`
 }
 
-// Agent message types sent by rexd.
+// Agent message types sent by vouchd.
 const (
 	RespQueued    = "queued"    // waiting for a human
 	RespApproved  = "approved"  // message holds how it was approved
@@ -152,7 +152,7 @@ const (
 	RespResult    = "result" // answer to an informational query or a forward
 )
 
-// AgentResp is sent by rexd to the rex CLI.
+// AgentResp is sent by vouchd to the vouch CLI.
 type AgentResp struct {
 	Type     string `json:"type"`
 	ID       int    `json:"id,omitempty"`
@@ -163,7 +163,7 @@ type AgentResp struct {
 	Result   any    `json:"result,omitempty"`
 }
 
-// ServerInfo describes a server for `rex servers`.
+// ServerInfo describes a server for `vouch servers`.
 type ServerInfo struct {
 	Name        string `json:"name"`
 	Host        string `json:"host"`
@@ -171,7 +171,7 @@ type ServerInfo struct {
 	Description string `json:"description,omitempty"`
 }
 
-// PolicyInfo is the answer to `rex policy <server>`.
+// PolicyInfo is the answer to `vouch policy <server>`.
 type PolicyInfo struct {
 	Server    string                 `json:"server"`
 	Timeout   int                    `json:"timeout"`
@@ -192,7 +192,7 @@ type Forward struct {
 	ExpiresAt  int64  `json:"expires_at"`
 }
 
-// --- Control protocol (Rex.app <-> rexd over stdin/stdout) ---
+// --- Control protocol (Vouch.app <-> vouchd over stdin/stdout) ---
 
 // Control commands sent by the app.
 const (
@@ -208,7 +208,7 @@ const (
 	CtlHistory          = "history" // limit
 )
 
-// ControlCmd is sent by the app on rexd's stdin.
+// ControlCmd is sent by the app on vouchd's stdin.
 type ControlCmd struct {
 	Seq      int                   `json:"seq,omitempty"` // echoed in the result event
 	Type     string                `json:"type"`
@@ -222,7 +222,7 @@ type ControlCmd struct {
 	Limit    int                   `json:"limit,omitempty"`
 }
 
-// Control event types sent by rexd.
+// Control event types sent by vouchd.
 const (
 	EvtHello   = "hello"   // version, config, state, requests
 	EvtRequest = "request" // a request was created or changed
@@ -233,7 +233,7 @@ const (
 	EvtNotice  = "notice"  // message for the user (e.g. auto mode stopped)
 )
 
-// ControlEvent is written by rexd on stdout.
+// ControlEvent is written by vouchd on stdout.
 type ControlEvent struct {
 	Type     string      `json:"type"`
 	Version  int         `json:"version,omitempty"`

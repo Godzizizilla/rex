@@ -1,4 +1,4 @@
-module rex
+module vouch
 
 go 1.23.0
 

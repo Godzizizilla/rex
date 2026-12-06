@@ -1,4 +1,4 @@
-// Package daemon implements rexd: it accepts requests from agents on a Unix
+// Package daemon implements vouchd: it accepts requests from agents on a Unix
 // socket, evaluates them against the policy, waits for a human decision
 // (delivered over the control channel) and executes approved requests over ssh.
 package daemon
@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/policy"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/policy"
+	"vouch/internal/protocol"
 )
 
 const (
@@ -68,9 +68,9 @@ func New(cfg *config.Config) *Daemon {
 	}
 	for i := range past {
 		r := past[i]
-		if !r.Done() { // rexd died while it was in flight
+		if !r.Done() { // vouchd died while it was in flight
 			r.Status = protocol.StatusCancelled
-			r.Error = "rexd restarted"
+			r.Error = "vouchd restarted"
 		}
 		d.entries = append(d.entries, &entry{req: r, decided: closedChan()})
 		if r.ID > d.nextID {
@@ -92,7 +92,7 @@ func (d *Daemon) Start() error {
 	if _, err := os.Stat(sockPath); err == nil {
 		if conn, err := net.DialTimeout("unix", sockPath, time.Second); err == nil {
 			conn.Close()
-			return fmt.Errorf("another rexd is already running (socket: %s)", sockPath)
+			return fmt.Errorf("another vouchd is already running (socket: %s)", sockPath)
 		}
 		os.Remove(sockPath)
 	}

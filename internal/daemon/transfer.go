@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/policy"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/policy"
+	"vouch/internal/protocol"
 )
 
 const (

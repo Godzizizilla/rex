@@ -2,7 +2,7 @@
 
 两套协议都是 NDJSON（每行一个 JSON 对象）。时间戳为 Unix 毫秒，`[]byte` 字段为 base64。类型定义见 `internal/protocol/protocol.go`，当前版本 `Version = 2`。
 
-## Agent 协议（rex ⇄ rexd，`~/.rex/rex.sock`）
+## Agent 协议（vouch ⇄ vouchd，`~/.vouch/vouch.sock`）
 
 一个连接对应一个请求。客户端先发一条请求消息，然后读取响应直到终态。
 
@@ -44,11 +44,11 @@
 ← {"type":"completed","id":7}
 ```
 
-## 控制协议（Rex.app ⇄ rexd，stdin/stdout）
+## 控制协议（Vouch.app ⇄ vouchd，stdin/stdout）
 
-rexd 启动后先输出一条 `hello`，之后持续推送事件；App 随时写入命令。stdin 关闭即 rexd 退出。
+vouchd 启动后先输出一条 `hello`，之后持续推送事件；App 随时写入命令。stdin 关闭即 vouchd 退出。
 
-### 事件 `ControlEvent`（rexd → App）
+### 事件 `ControlEvent`（vouchd → App）
 
 | type | 字段 | 说明 |
 |---|---|---|
@@ -64,7 +64,7 @@ rexd 启动后先输出一条 `hello`，之后持续推送事件；App 随时写
 
 `eval`（`policy.Evaluation`）：`kind` `target` `commands[]`（`raw` `name` `op` `nested` `whitelisted` `rule` `risk`）`constructs` `opaque` `risky_writes` `whitelisted` `rule` `risks`。
 
-### 命令 `ControlCmd`（App → rexd）
+### 命令 `ControlCmd`（App → vouchd）
 
 | type | 字段 |
 |---|---|
@@ -79,11 +79,11 @@ rexd 启动后先输出一条 `hello`，之后持续推送事件；App 随时写
 | `reload_config` | |
 | `history` | `limit` |
 
-每条命令可带 `seq`，rexd 以同样 `seq` 的 `result` 事件回复。
+每条命令可带 `seq`，vouchd 以同样 `seq` 的 `result` 事件回复。
 
 手动调试：
 
 ```bash
-REX_HOME=/tmp/rexdev bin/rexd          # 在终端里直接输入命令
+VOUCH_HOME=/tmp/vouchdev bin/vouchd          # 在终端里直接输入命令
 {"type":"approve","id":1}
 ```

@@ -33,13 +33,13 @@ whitelist:
   - pattern: "tail *"          # type 省略即 exec
     servers: ["*"]             # 服务器别名，* 表示全部
     note: "允许 tail"
-  - type: download             # rex cp 下载：匹配远端路径
+  - type: download             # vouch cp 下载：匹配远端路径
     pattern: "/var/log/*"
     servers: ["*"]
-  - type: upload               # rex cp 上传：匹配远端路径
+  - type: upload               # vouch cp 上传：匹配远端路径
     pattern: "/tmp/*"
     servers: ["staging"]
-  - type: forward              # rex forward：匹配 host:port
+  - type: forward              # vouch forward：匹配 host:port
     pattern: "localhost:5432"
     servers: ["staging"]
 ```
@@ -82,7 +82,7 @@ auto_approve:
 
 安全措施：
 
-- 只存在于 rexd 内存中，到期、手动停止、rexd 重启都会关闭。
+- 只存在于 vouchd 内存中，到期、手动停止、vouchd 重启都会关闭。
 - 熔断：每分钟自动通过的请求数超过 `max_per_minute`（默认 30），或自动通过的命令连续失败 `max_consecutive_failures` 次（默认 5），立即关闭并通知。
 - 结束时弹出摘要：期间自动通过多少、挂起多少。
 - Agent 看不出当前是否处于自动审批模式（返回和人工批准一致），避免 Agent 因此「放开手脚」。
@@ -102,10 +102,10 @@ forward:
   max_ttl_minutes: 240
 ```
 
-转发由 rexd 以 `ssh -N -L 127.0.0.1:<本地端口>:<host>:<port>` 维持，只监听本机回环地址，到期、手动关闭（菜单栏 / `rex forward close`）或 rexd 退出时关闭。只支持 `-L`。注意：转发建立后，经过隧道的流量（例如对数据库执行的 SQL）不再经过审批。
+转发由 vouchd 以 `ssh -N -L 127.0.0.1:<本地端口>:<host>:<port>` 维持，只监听本机回环地址，到期、手动关闭（菜单栏 / `vouch forward close`）或 vouchd 退出时关闭。只支持 `-L`。注意：转发建立后，经过隧道的流量（例如对数据库执行的 SQL）不再经过审批。
 
 ## 已知限制
 
-- 目标是**防止误操作**，不是对抗恶意 Agent：Agent 与 rexd 以同一用户运行，理论上能读写 `~/.rex/config.yaml`，如果它能直接调用 `ssh` 也能绕过 rex。请在 Agent 的权限配置中禁止直接使用 `ssh`/`scp`。
+- 目标是**防止误操作**，不是对抗恶意 Agent：Agent 与 vouchd 以同一用户运行，理论上能读写 `~/.vouch/config.yaml`，如果它能直接调用 `ssh` 也能绕过 vouch。请在 Agent 的权限配置中禁止直接使用 `ssh`/`scp`。
 - 上传请求在审批**之前**会以只读方式读取一次远端文件（`head -c`）用于生成 diff。
 - 取消执行中的命令会终止本地 ssh 进程；远端进程在下次写输出时收到 SIGPIPE 退出，不产生输出的进程（如 `sleep`）可能继续运行到结束。

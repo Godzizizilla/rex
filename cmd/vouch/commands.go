@@ -13,8 +13,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"rex/internal/protocol"
-	"rex/skill"
+	"vouch/internal/protocol"
+	"vouch/skill"
 )
 
 func addCommands(root *cobra.Command) {
@@ -55,13 +55,13 @@ func requireDesc() error {
 	return nil
 }
 
-// --- rex servers ---
+// --- vouch servers ---
 
 func serversCmd() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
 		Use:   "servers",
-		Short: "List the servers rex can reach",
+		Short: "List the servers vouch can reach",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var servers []protocol.ServerInfo
@@ -87,7 +87,7 @@ func serversCmd() *cobra.Command {
 	return cmd
 }
 
-// --- rex policy ---
+// --- vouch policy ---
 
 func policyCmd() *cobra.Command {
 	var asJSON bool
@@ -128,7 +128,7 @@ Everything else waits for a human.
 	return cmd
 }
 
-// --- rex cp ---
+// --- vouch cp ---
 
 const maxUploadSize = 50 << 20
 
@@ -146,8 +146,8 @@ func cpCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "cp <src> <dst>",
 		Short: "Copy a file to or from a server (scp syntax, one side is server:path)",
-		Example: `  rex cp -d "update nginx config" ./nginx.conf prod:/etc/nginx/nginx.conf
-  rex cp -d "fetch error log" prod:/var/log/app/error.log ./`,
+		Example: `  vouch cp -d "update nginx config" ./nginx.conf prod:/etc/nginx/nginx.conf
+  vouch cp -d "fetch error log" prod:/var/log/app/error.log ./`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireDesc(); err != nil {
@@ -215,7 +215,7 @@ func download(server, remote, local string) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(abs), ".rex-download-*")
+	tmp, err := os.CreateTemp(filepath.Dir(abs), ".vouch-download-*")
 	if err != nil {
 		return err
 	}
@@ -251,7 +251,7 @@ func download(server, remote, local string) error {
 	return os.Rename(tmp.Name(), abs)
 }
 
-// --- rex forward ---
+// --- vouch forward ---
 
 func forwardCmd() *cobra.Command {
 	var spec, ttl string
@@ -260,13 +260,13 @@ func forwardCmd() *cobra.Command {
 		Use:   "forward <server> [local_port:][host:]remote_port",
 		Short: "Open a local port forward to a service reachable from a server (ssh -L)",
 		Long: `Forward 127.0.0.1:<local_port> to <host>:<remote_port> as seen from the server.
-The forward is held by rexd (it outlives this command) until it expires
-(--ttl, default from config) or is closed with "rex forward close <id>".
+The forward is held by vouchd (it outlives this command) until it expires
+(--ttl, default from config) or is closed with "vouch forward close <id>".
 Without local_port a free port is chosen. host defaults to localhost.`,
-		Example: `  rex forward -d "inspect slow queries" prod 5432
-  rex forward -d "open admin console" --ttl 2h prod 18080:10.0.0.5:8080
-  rex forward ls
-  rex forward close 3`,
+		Example: `  vouch forward -d "inspect slow queries" prod 5432
+  vouch forward -d "open admin console" --ttl 2h prod 18080:10.0.0.5:8080
+  vouch forward ls
+  vouch forward close 3`,
 		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 2 {
@@ -276,7 +276,7 @@ Without local_port a free port is chosen. host defaults to localhost.`,
 				spec = args[1]
 			}
 			if spec == "" {
-				return errors.New("missing forward spec, e.g. rex forward -d <description> prod 5432")
+				return errors.New("missing forward spec, e.g. vouch forward -d <description> prod 5432")
 			}
 			if err := requireDesc(); err != nil {
 				return err
@@ -308,7 +308,7 @@ Without local_port a free port is chosen. host defaults to localhost.`,
 				if asJSON {
 					return printJSON(f)
 				}
-				fmt.Printf("127.0.0.1:%d -> %s:%d on %s (forward #%d, expires %s; close with: rex forward close %d)\n",
+				fmt.Printf("127.0.0.1:%d -> %s:%d on %s (forward #%d, expires %s; close with: vouch forward close %d)\n",
 					f.LocalPort, f.RemoteHost, f.RemotePort, f.Server, f.ID,
 					time.UnixMilli(f.ExpiresAt).Format("15:04"), f.ID)
 				return nil
@@ -406,12 +406,12 @@ func parseTTL(s string) (int, error) {
 	return int(d.Minutes()), nil
 }
 
-// --- rex skill ---
+// --- vouch skill ---
 
 func skillCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "skill",
-		Short: "Print the agent skill that teaches coding agents to use rex",
+		Short: "Print the agent skill that teaches coding agents to use vouch",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fmt.Print(skill.Content)
@@ -421,7 +421,7 @@ func skillCmd() *cobra.Command {
 	var dir string
 	install := &cobra.Command{
 		Use:   "install",
-		Short: "Install the skill for Claude Code (~/.claude/skills/rex/SKILL.md)",
+		Short: "Install the skill for Claude Code (~/.claude/skills/vouch/SKILL.md)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dir == "" {
@@ -429,7 +429,7 @@ func skillCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				dir = filepath.Join(home, ".claude", "skills", "rex")
+				dir = filepath.Join(home, ".claude", "skills", "vouch")
 			}
 			if err := os.MkdirAll(dir, 0755); err != nil {
 				return err
@@ -442,7 +442,7 @@ func skillCmd() *cobra.Command {
 			return nil
 		},
 	}
-	install.Flags().StringVar(&dir, "dir", "", "skill directory (default ~/.claude/skills/rex)")
+	install.Flags().StringVar(&dir, "dir", "", "skill directory (default ~/.claude/skills/vouch)")
 	cmd.AddCommand(install)
 	return cmd
 }

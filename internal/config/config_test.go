@@ -15,7 +15,7 @@ func TestExampleConfigLoads(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	t.Setenv("REX_HOME", dir)
+	t.Setenv("VOUCH_HOME", dir)
 	os.WriteFile(ConfigPath(), data, 0600)
 	cfg, err := Load()
 	if err != nil {
@@ -42,7 +42,7 @@ func TestExampleConfigLoads(t *testing.T) {
 }
 
 func TestJump(t *testing.T) {
-	t.Setenv("REX_HOME", t.TempDir())
+	t.Setenv("VOUCH_HOME", t.TempDir())
 	yml := `servers:
   bastion: {host: root@1.2.3.4, port: 2200}
   db: {host: root@10.0.0.9, jump: "@bastion"}

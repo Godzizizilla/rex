@@ -26,7 +26,7 @@ struct Evaluation: Codable, Hashable {
     var risks: [String]?
 }
 
-struct RexRequest: Codable, Identifiable, Hashable {
+struct VouchRequest: Codable, Identifiable, Hashable {
     var id: Int
     var kind: String
     var server: String
@@ -144,8 +144,8 @@ struct ControlEvent: Decodable {
     var ok: Bool?
     var error: String?
     var message: String?
-    var request: RexRequest?
-    var requests: [RexRequest]?
+    var request: VouchRequest?
+    var requests: [VouchRequest]?
     var state: DaemonState?
     var config: ConfigView?
 }
@@ -211,7 +211,7 @@ enum Fmt {
     }
 }
 
-extension RexRequest {
+extension VouchRequest {
     var statusLabel: String {
         switch status {
         case "pending": return "待审批"

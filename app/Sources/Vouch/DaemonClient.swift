@@ -1,10 +1,10 @@
 import Foundation
 
-/// Spawns rexd and speaks the control protocol over its stdin/stdout.
+/// Spawns vouchd and speaks the control protocol over its stdin/stdout.
 ///
-/// Only this process holds the pipes, so only Rex.app can approve requests;
-/// agents can merely submit them through ~/.rex/rex.sock. When the app quits,
-/// rexd sees EOF on stdin and shuts down (closing port forwards).
+/// Only this process holds the pipes, so only Vouch.app can approve requests;
+/// agents can merely submit them through ~/.vouch/vouch.sock. When the app quits,
+/// vouchd sees EOF on stdin and shuts down (closing port forwards).
 final class DaemonClient: @unchecked Sendable {
     var onEvent: (@MainActor (ControlEvent) -> Void)?
     var onExit: (@MainActor (String) -> Void)?
@@ -30,36 +30,36 @@ final class DaemonClient: @unchecked Sendable {
 
     var isRunning: Bool { process?.isRunning ?? false }
 
-    static var rexHome: URL {
-        if let h = ProcessInfo.processInfo.environment["REX_HOME"], !h.isEmpty {
+    static var vouchHome: URL {
+        if let h = ProcessInfo.processInfo.environment["VOUCH_HOME"], !h.isEmpty {
             return URL(fileURLWithPath: h)
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".rex")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".vouch")
     }
 
-    /// rexd next to the app binary, or $REXD_PATH, or a PATH install.
-    static func rexdURL() -> URL? {
-        if let p = ProcessInfo.processInfo.environment["REXD_PATH"], !p.isEmpty {
+    /// vouchd next to the app binary, or $VOUCHD_PATH, or a PATH install.
+    static func vouchdURL() -> URL? {
+        if let p = ProcessInfo.processInfo.environment["VOUCHD_PATH"], !p.isEmpty {
             return URL(fileURLWithPath: p)
         }
-        if let u = Bundle.main.url(forAuxiliaryExecutable: "rexd") {
+        if let u = Bundle.main.url(forAuxiliaryExecutable: "vouchd") {
             return u
         }
-        for p in ["/usr/local/bin/rexd", "/opt/homebrew/bin/rexd"] where FileManager.default.isExecutableFile(atPath: p) {
+        for p in ["/usr/local/bin/vouchd", "/opt/homebrew/bin/vouchd"] where FileManager.default.isExecutableFile(atPath: p) {
             return URL(fileURLWithPath: p)
         }
         return nil
     }
 
     func start() throws {
-        guard let url = Self.rexdURL() else {
-            throw NSError(domain: "Rex", code: 1, userInfo: [NSLocalizedDescriptionKey:
-                "找不到 rexd，请用 make app 构建，或设置 REXD_PATH"])
+        guard let url = Self.vouchdURL() else {
+            throw NSError(domain: "Vouch", code: 1, userInfo: [NSLocalizedDescriptionKey:
+                "找不到 vouchd，请用 make app 构建，或设置 VOUCHD_PATH"])
         }
         buffer = Data()
         stderrTail = Data()
-        try? FileManager.default.createDirectory(at: Self.rexHome, withIntermediateDirectories: true)
-        let logURL = Self.rexHome.appendingPathComponent("rexd.log")
+        try? FileManager.default.createDirectory(at: Self.vouchHome, withIntermediateDirectories: true)
+        let logURL = Self.vouchHome.appendingPathComponent("vouchd.log")
         if !FileManager.default.fileExists(atPath: logURL.path) {
             FileManager.default.createFile(atPath: logURL.path, contents: nil)
         }
@@ -103,7 +103,7 @@ final class DaemonClient: @unchecked Sendable {
         input = inPipe.fileHandleForWriting
     }
 
-    /// Closes rexd's stdin, which makes it shut down gracefully.
+    /// Closes vouchd's stdin, which makes it shut down gracefully.
     func stop() {
         try? input?.close()
         input = nil
@@ -132,7 +132,7 @@ final class DaemonClient: @unchecked Sendable {
                     MainActor.assumeIsolated { self.onEvent?(ev) }
                 }
             } catch {
-                logStderr(Data("rex.app: cannot decode event: \(error)\n".utf8))
+                logStderr(Data("vouch.app: cannot decode event: \(error)\n".utf8))
             }
         }
     }
@@ -148,7 +148,7 @@ final class DaemonClient: @unchecked Sendable {
     private func stderrSummary() -> String {
         let text = String(decoding: stderrTail, as: UTF8.self)
         let lines = text.split(separator: "\n").map(String.init)
-        // Prefer the "Error: ..." line rexd prints before exiting.
+        // Prefer the "Error: ..." line vouchd prints before exiting.
         if let err = lines.first(where: { $0.hasPrefix("Error:") }) {
             return err
         }

@@ -104,18 +104,18 @@ type Config struct {
 	Forward     ForwardConfig           `yaml:"forward,omitempty"`
 }
 
-// DefaultDir returns the rex config directory: $REX_HOME, or ~/.rex.
+// DefaultDir returns the vouch config directory: $VOUCH_HOME, or ~/.vouch.
 func DefaultDir() string {
-	if dir := os.Getenv("REX_HOME"); dir != "" {
+	if dir := os.Getenv("VOUCH_HOME"); dir != "" {
 		return dir
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".rex")
+	return filepath.Join(home, ".vouch")
 }
 
 // SocketPath returns the path to the agent-facing Unix domain socket.
 func SocketPath() string {
-	return filepath.Join(DefaultDir(), "rex.sock")
+	return filepath.Join(DefaultDir(), "vouch.sock")
 }
 
 // ConfigPath returns the path to the config file.

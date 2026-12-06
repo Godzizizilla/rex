@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/protocol"
 )
 
 func (h *harness) startAuto(minutes int, servers ...string) {

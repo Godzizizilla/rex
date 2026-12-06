@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/protocol"
 )
 
 func TestUploadShowsDiffAndWrites(t *testing.T) {
 	h := newHarness(t, nil)
-	dir := os.Getenv("REX_HOME")
+	dir := os.Getenv("VOUCH_HOME")
 	target := filepath.Join(dir, "app.conf")
 	os.WriteFile(target, []byte("a=1\nb=2\nc=3\n"), 0600)
 
@@ -53,9 +53,9 @@ func TestUploadShowsDiffAndWrites(t *testing.T) {
 
 func TestDownloadWhitelisted(t *testing.T) {
 	h := newHarness(t, &config.Config{Whitelist: []config.WhitelistRule{
-		{Type: "download", Pattern: "/tmp/rex-test*", Servers: []string{"*"}},
+		{Type: "download", Pattern: "/tmp/vouch-test*", Servers: []string{"*"}},
 	}})
-	src := filepath.Join(os.Getenv("REX_HOME"), "data.bin")
+	src := filepath.Join(os.Getenv("VOUCH_HOME"), "data.bin")
 	payload := []byte{0, 1, 2, 255, '\n', 'x'}
 	os.WriteFile(src, payload, 0600)
 	res := h.submit(protocol.AgentMsg{Type: protocol.AgentDownload, Server: "prod", Desc: "t", RemotePath: src}).wait()
@@ -81,9 +81,9 @@ func TestForwardLifecycle(t *testing.T) {
 	h := newHarness(t, &config.Config{Whitelist: []config.WhitelistRule{
 		{Type: "forward", Pattern: "localhost:5432", Servers: []string{"prod"}},
 	}})
-	fw := filepath.Join(os.Getenv("REX_HOME"), "forwarder")
+	fw := filepath.Join(os.Getenv("VOUCH_HOME"), "forwarder")
 	os.WriteFile(fw, []byte(fakeForwarder), 0700)
-	t.Setenv("REX_TEST_FORWARDER", fw)
+	t.Setenv("VOUCH_TEST_FORWARDER", fw)
 
 	res := h.submit(protocol.AgentMsg{Type: protocol.AgentForward, Server: "prod", Desc: "db", RemotePort: 5432}).wait()
 	if res.final.Type != protocol.RespResult {

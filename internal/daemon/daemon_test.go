@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/protocol"
 )
 
 // fakeSSH runs the remote command locally with sh, and emulates
@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
 done
 host="$1"; shift
 if [ -n "$forward" ]; then
-  exec "$REX_TEST_FORWARDER" "$forward"
+  exec "$VOUCH_TEST_FORWARDER" "$forward"
 fi
 exec sh -c "$*"
 `
@@ -48,12 +48,12 @@ type harness struct {
 
 func newHarness(t *testing.T, cfg *config.Config) *harness {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "rex-test")
+	dir, err := os.MkdirTemp("/tmp", "vouch-test")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
-	t.Setenv("REX_HOME", dir)
+	t.Setenv("VOUCH_HOME", dir)
 
 	bin := filepath.Join(dir, "bin")
 	os.Mkdir(bin, 0700)

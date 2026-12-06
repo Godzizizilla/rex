@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"rex/internal/policy"
-	"rex/internal/protocol"
+	"vouch/internal/policy"
+	"vouch/internal/protocol"
 )
 
-// agentConn is one rex CLI connection.
+// agentConn is one vouch CLI connection.
 type agentConn struct {
 	nc     net.Conn
 	dec    *json.Decoder
@@ -167,7 +167,7 @@ func (d *Daemon) serve(c *agentConn, e *entry) {
 		case <-c.closed:
 			d.decide(e, protocol.StatusCancelled, "", "agent disconnected")
 		case <-d.ctx.Done():
-			d.decide(e, protocol.StatusCancelled, "", "rexd shutting down")
+			d.decide(e, protocol.StatusCancelled, "", "vouchd shutting down")
 		}
 		timer.Stop()
 	}
@@ -223,7 +223,7 @@ func (d *Daemon) run(c *agentConn, e *entry) {
 	if e.req.Kind == protocol.KindForward {
 		f, err := d.startForward(e)
 		if err != nil {
-			d.finish(e, protocol.StatusFailed, protocol.ExitRexError, err.Error())
+			d.finish(e, protocol.StatusFailed, protocol.ExitVouchError, err.Error())
 			c.fail("%v", err)
 			return
 		}
@@ -250,7 +250,7 @@ func (d *Daemon) run(c *agentConn, e *entry) {
 	case ctx.Err() != nil:
 		d.finish(e, protocol.StatusCancelled, -1, "cancelled while running")
 	case err != nil:
-		d.finish(e, protocol.StatusFailed, protocol.ExitRexError, err.Error())
+		d.finish(e, protocol.StatusFailed, protocol.ExitVouchError, err.Error())
 		c.fail("%v", err)
 	default:
 		d.finish(e, protocol.StatusCompleted, code, "")

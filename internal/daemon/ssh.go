@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"rex/internal/config"
+	"vouch/internal/config"
 )
 
 // sshArgs returns the common ssh options. Connections are multiplexed through

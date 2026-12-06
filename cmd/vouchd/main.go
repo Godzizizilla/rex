@@ -1,6 +1,6 @@
-// rexd is the approval daemon. It is normally launched by Rex.app, which
+// vouchd is the approval daemon. It is normally launched by Vouch.app, which
 // talks to it over stdin/stdout (the control protocol); agents talk to it
-// through the rex CLI over ~/.rex/rex.sock.
+// through the vouch CLI over ~/.vouch/vouch.sock.
 package main
 
 import (
@@ -10,9 +10,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"rex/internal/config"
-	"rex/internal/daemon"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/daemon"
+	"vouch/internal/protocol"
 )
 
 const exampleConfig = `servers:
@@ -33,9 +33,9 @@ whitelist:
 
 func main() {
 	log.SetFlags(log.LstdFlags)
-	log.SetPrefix("rexd: ")
+	log.SetPrefix("vouchd: ")
 	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "version") {
-		fmt.Printf("rexd protocol v%d\n", protocol.Version)
+		fmt.Printf("vouchd protocol v%d\n", protocol.Version)
 		return
 	}
 
@@ -52,7 +52,7 @@ func main() {
 	}
 	log.Printf("listening on %s", config.SocketPath())
 	if fi, err := os.Stdin.Stat(); err == nil && fi.Mode()&os.ModeCharDevice != 0 {
-		log.Print("rexd is normally started by Rex.app; the control protocol is spoken on stdin/stdout (see docs/protocol.md)")
+		log.Print("vouchd is normally started by Vouch.app; the control protocol is spoken on stdin/stdout (see docs/protocol.md)")
 	}
 
 	sig := make(chan os.Signal, 1)

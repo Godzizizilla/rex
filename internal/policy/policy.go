@@ -3,7 +3,7 @@ package policy
 import (
 	"strings"
 
-	"rex/internal/config"
+	"vouch/internal/config"
 )
 
 // DefaultBlocklist lists command patterns that temporary auto-approve mode

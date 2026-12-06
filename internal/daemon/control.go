@@ -9,13 +9,13 @@ import (
 	"path"
 	"strings"
 
-	"rex/internal/config"
-	"rex/internal/policy"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/policy"
+	"vouch/internal/protocol"
 )
 
-// ServeControl speaks the control protocol over r/w (rexd's stdin/stdout).
-// It returns when r is closed, i.e. when the app that spawned rexd exits.
+// ServeControl speaks the control protocol over r/w (vouchd's stdin/stdout).
+// It returns when r is closed, i.e. when the app that spawned vouchd exits.
 func (d *Daemon) ServeControl(r io.Reader, w io.Writer) error {
 	enc := json.NewEncoder(w)
 	writeErr := make(chan error, 1)

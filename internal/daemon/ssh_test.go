@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"rex/internal/config"
+	"vouch/internal/config"
 )
 
 func TestSSHArgsJump(t *testing.T) {

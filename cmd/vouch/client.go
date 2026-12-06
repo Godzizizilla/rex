@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"rex/internal/config"
-	"rex/internal/protocol"
+	"vouch/internal/config"
+	"vouch/internal/protocol"
 )
 
 // errExit makes main exit with a specific code after printing nothing more.
@@ -21,7 +21,7 @@ type errExit int
 
 func (e errExit) Error() string { return fmt.Sprintf("exit %d", int(e)) }
 
-// session is one connection to rexd.
+// session is one connection to vouchd.
 type session struct {
 	conn net.Conn
 	dec  *json.Decoder
@@ -31,7 +31,7 @@ type session struct {
 func dial() (*session, error) {
 	conn, err := net.DialTimeout("unix", config.SocketPath(), 3*time.Second)
 	if err != nil {
-		return nil, fmt.Errorf("cannot connect to rexd (is Rex.app running?): %v", err)
+		return nil, fmt.Errorf("cannot connect to vouchd (is Vouch.app running?): %v", err)
 	}
 	s := &session{
 		conn: conn,
@@ -39,7 +39,7 @@ func dial() (*session, error) {
 		enc:  json.NewEncoder(conn),
 	}
 	// Closing the connection withdraws the request (or kills the remote
-	// command), so an interrupted rex never leaves anything behind.
+	// command), so an interrupted vouch never leaves anything behind.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	go func() {
@@ -66,9 +66,9 @@ func (s *session) recv() (*protocol.AgentResp, error) {
 	var r protocol.AgentResp
 	if err := s.dec.Decode(&r); err != nil {
 		if errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) {
-			return nil, errors.New("connection to rexd lost")
+			return nil, errors.New("connection to vouchd lost")
 		}
-		return nil, fmt.Errorf("connection to rexd lost: %v", err)
+		return nil, fmt.Errorf("connection to vouchd lost: %v", err)
 	}
 	return &r, nil
 }
@@ -79,8 +79,8 @@ type handlers struct {
 	result func(r *protocol.AgentResp) error      // RespResult (forwards)
 }
 
-// await follows a submitted request until it finishes and returns rex's exit
-// code. Only failures of rex itself are reported on stderr; on success the
+// await follows a submitted request until it finishes and returns vouch's exit
+// code. Only failures of vouch itself are reported on stderr; on success the
 // output is exactly what the remote command produced.
 func (s *session) await(h handlers) int {
 	for {
@@ -128,22 +128,22 @@ func (s *session) await(h handlers) int {
 	}
 }
 
-// fail prints a rex error and returns the rex error exit code.
+// fail prints a vouch error and returns the vouch error exit code.
 func fail(format string, args ...any) int {
-	fmt.Fprintf(os.Stderr, "rex: "+format+"\n", args...)
-	return protocol.ExitRexError
+	fmt.Fprintf(os.Stderr, "vouch: "+format+"\n", args...)
+	return protocol.ExitVouchError
 }
 
 func verbosef(format string, args ...any) {
-	if flagVerbose || os.Getenv("REX_VERBOSE") != "" {
-		fmt.Fprintf(os.Stderr, "[rex] "+format+"\n", args...)
+	if flagVerbose || os.Getenv("VOUCH_VERBOSE") != "" {
+		fmt.Fprintf(os.Stderr, "[vouch] "+format+"\n", args...)
 	}
 }
 
 const maxStdin = 16 << 20
 
-// readStdin returns the data piped into rex. Only pipes and regular files are
-// read: a terminal, /dev/null or an inherited socket means "no input", so rex
+// readStdin returns the data piped into vouch. Only pipes and regular files are
+// read: a terminal, /dev/null or an inherited socket means "no input", so vouch
 // never blocks on a stdin nobody is going to close.
 func readStdin() ([]byte, error) {
 	fi, err := os.Stdin.Stat()
@@ -155,7 +155,7 @@ func readStdin() ([]byte, error) {
 		return nil, nil
 	}
 	hint := time.AfterFunc(3*time.Second, func() {
-		fmt.Fprintln(os.Stderr, "rex: waiting for stdin to be closed (pass -n if the command reads no input)")
+		fmt.Fprintln(os.Stderr, "vouch: waiting for stdin to be closed (pass -n if the command reads no input)")
 	})
 	defer hint.Stop()
 	data, err := io.ReadAll(io.LimitReader(os.Stdin, maxStdin+1))
@@ -163,7 +163,7 @@ func readStdin() ([]byte, error) {
 		return nil, fmt.Errorf("reading stdin: %v", err)
 	}
 	if len(data) > maxStdin {
-		return nil, fmt.Errorf("stdin is larger than %d MB; use `rex cp` to transfer files", maxStdin>>20)
+		return nil, fmt.Errorf("stdin is larger than %d MB; use `vouch cp` to transfer files", maxStdin>>20)
 	}
 	return data, nil
 }
