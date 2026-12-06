@@ -12,14 +12,17 @@ enum Palette {
 struct RequestBody: View {
     let request: RexRequest
     var compact = false
+    var showTitle = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 10 : 8) {
-            Text(request.desc)
-                .font(.system(size: compact ? 13 : 14, weight: .semibold))
-                .foregroundStyle(compact ? Color.white.opacity(0.92) : .primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            if showTitle {
+                Text(request.desc)
+                    .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                    .foregroundStyle(compact ? Color.white.opacity(0.92) : .primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
 
             if compact {
                 islandHairline
@@ -197,8 +200,8 @@ struct CodeBox: View {
                 .padding(8)
         }
         .frame(maxHeight: maxHeight)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.white.opacity(0.11), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.11), lineWidth: 1))
     }
 }
 

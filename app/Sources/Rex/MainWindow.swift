@@ -13,24 +13,43 @@ enum Settings {
 }
 
 @MainActor
+@Observable
+final class MainNavigation {
+    var section: MainSection? = .requests
+}
+
+@MainActor
 final class MainWindowController {
     private var window: NSWindow?
     private let state: AppState
+    private let navigation = MainNavigation()
+
+    private static let defaultSize = NSSize(width: 1120, height: 720)
+    private static let minSize = NSSize(width: 900, height: 560)
+    private static let autosaveName = "RexMainWindow"
 
     init(state: AppState) { self.state = state }
 
     func show(section: MainSection = .requests) {
+        navigation.section = section
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 660),
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: Self.defaultSize),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = "Rex"
             w.isReleasedWhenClosed = false
-            w.center()
-            w.setFrameAutosaveName("RexMain")
+            w.toolbarStyle = .unified
+            let host = NSHostingController(rootView: MainView(state: state, navigation: navigation))
+            host.sizingOptions = []
+            w.contentViewController = host
+            w.contentMinSize = Self.minSize
+            if !w.setFrameUsingName(Self.autosaveName) {
+                w.setContentSize(Self.defaultSize)
+                w.center()
+            }
+            w.setFrameAutosaveName(Self.autosaveName)
             window = w
         }
-        window?.contentViewController = NSHostingController(rootView: MainView(state: state, initial: section))
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
 
@@ -74,12 +93,11 @@ enum MainSection: String, CaseIterable, Identifiable {
 
 struct MainView: View {
     let state: AppState
-    @State var initial: MainSection
-    @State private var section: MainSection? = .requests
+    @Bindable var navigation: MainNavigation
 
     var body: some View {
         NavigationSplitView {
-            List(MainSection.allCases, selection: $section) { s in
+            List(MainSection.allCases, selection: $navigation.section) { s in
                 HStack {
                     Label(s.title, systemImage: s.symbol)
                     Spacer()
@@ -96,10 +114,10 @@ struct MainView: View {
                 }
                 .tag(s)
             }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190)
-            .safeAreaInset(edge: .bottom) { DaemonStatus(state: state).padding(10) }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
+            .safeAreaInset(edge: .bottom) { DaemonStatus(state: state).padding(12) }
         } detail: {
-            switch section ?? .requests {
+            switch navigation.section ?? .requests {
             case .requests: RequestsView(state: state)
             case .whitelist: WhitelistView(state: state)
             case .auto: AutoApproveView(state: state)
@@ -107,8 +125,6 @@ struct MainView: View {
             case .settings: SettingsView(state: state)
             }
         }
-        .onAppear { section = initial }
-        .frame(minWidth: 820, minHeight: 520)
     }
 }
 
@@ -119,7 +135,7 @@ struct DaemonStatus: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Circle().fill(state.connected ? Palette.ok : Palette.danger).frame(width: 8, height: 8)
-                Text(state.connected ? "rexd 运行中" : "rexd 未连接").font(.caption)
+                Text(state.connected ? "rexd 运行中" : "rexd 未连接").font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
             if let e = state.daemonError, !state.connected {
@@ -149,7 +165,7 @@ struct RequestsView: View {
     }
 
     var body: some View {
-        HSplitView {
+        HStack(spacing: 0) {
             VStack(spacing: 0) {
                 Picker("", selection: $filter) {
                     Text("全部").tag("all")
@@ -159,25 +175,36 @@ struct RequestsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .padding(8)
-                List(items, selection: $selection) { r in
-                    RequestRow(request: r).tag(r.id)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                Divider()
+                if items.isEmpty {
+                    Text("没有请求").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List(items, selection: $selection) { r in
+                        RequestRow(request: r).tag(r.id)
+                    }
+                    .listStyle(.inset)
                 }
             }
-            .frame(minWidth: 300, idealWidth: 360, maxWidth: 480)
+            .frame(width: 340)
+
+            Divider()
 
             Group {
                 if let id = selection, let r = state.requests[id] {
                     RequestDetail(request: r, state: state)
                 } else {
-                    Text("选择一个请求").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ContentUnavailableView("选择一个请求", systemImage: "list.bullet.rectangle",
+                                           description: Text("在左侧列表中选择请求以查看详情"))
                 }
             }
-            .frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("请求")
         .toolbar {
             Button { state.loadHistory() } label: { Label("加载更早的历史", systemImage: "clock.arrow.circlepath") }
+                .help("加载更早的历史")
         }
         .onAppear(perform: selectDefault)
         .onChange(of: state.requests.count) { selectDefault() }
@@ -190,46 +217,95 @@ struct RequestsView: View {
     }
 }
 
+extension RexRequest {
+    var statusColor: Color {
+        switch status {
+        case "pending": return Palette.warn
+        case "completed": return (exitCode ?? 0) == 0 ? Palette.ok : Palette.warn
+        case "running", "approved": return .blue
+        case "rejected", "failed": return Palette.danger
+        default: return .secondary
+        }
+    }
+}
+
 struct RequestRow: View {
     let request: RexRequest
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: request.kindSymbol).foregroundStyle(.secondary).frame(width: 16)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(request.server).font(.caption.bold())
-                    Text("#\(request.id)").font(.caption).foregroundStyle(.secondary)
-                    Spacer()
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: request.kindSymbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.06)))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(request.desc).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(Fmt.listTime(request.createdAt)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Text(request.summary)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                HStack(spacing: 4) {
+                    Text(request.server).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "#\(request.id)").font(.caption).monospacedDigit().foregroundStyle(.tertiary)
+                    Spacer(minLength: 4)
                     StatusBadge(request: request)
                 }
-                Text(request.desc).font(.callout).lineLimit(1)
-                Text(request.summary).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 5)
     }
 }
 
+/// Status as a colored dot with a neutral label, so it stays readable on a selected row.
 struct StatusBadge: View {
     let request: RexRequest
 
-    var color: Color {
-        switch request.status {
-        case "pending": return Palette.warn
-        case "completed": return (request.exitCode ?? 0) == 0 ? Palette.ok : Palette.warn
-        case "running", "approved": return .blue
-        default: return .secondary
+    var body: some View {
+        HStack(spacing: 4) {
+            if request.approvedBy == "auto" {
+                Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(Palette.auto)
+            }
+            Circle().fill(request.statusColor).frame(width: 6, height: 6)
+            Text(request.statusLabel).font(.caption).foregroundStyle(.secondary)
         }
     }
+}
+
+struct StatusPill: View {
+    let request: RexRequest
 
     var body: some View {
-        HStack(spacing: 3) {
-            if request.approvedBy == "auto" { Image(systemName: "bolt.fill").foregroundStyle(Palette.auto) }
-            Text(request.statusLabel)
+        HStack(spacing: 5) {
+            Circle().fill(request.statusColor).frame(width: 7, height: 7)
+            Text(request.statusLabel).font(.system(size: 12, weight: .medium))
         }
-        .font(.caption2.bold())
-        .foregroundStyle(color)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(request.statusColor.opacity(0.14)))
+    }
+}
+
+struct DetailCard<Content: View>: View {
+    var title: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            }
+            content
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.035)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 1))
     }
 }
 
@@ -240,31 +316,55 @@ struct RequestDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Label("\(request.server) · \(request.host)", systemImage: request.kindSymbol).font(.headline)
-                    Spacer()
-                    if request.isPending { DeadlineRing(request: request) }
-                    StatusBadge(request: request)
-                }
-                RequestBody(request: request)
-                if request.isPending {
-                    DecisionBar(request: request, state: state).id(request.id)
-                }
-                meta
-                if let fb = request.feedback, !fb.isEmpty {
-                    LabeledContent("拒绝原因", value: fb)
-                }
-                if let err = request.error, !err.isEmpty {
-                    LabeledContent("错误", value: err)
-                }
-                if let out = request.output, !out.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(outputTitle).font(.subheadline.bold())
-                        CodeBox(text: out, maxHeight: 360)
+                header
+                DetailCard {
+                    RequestBody(request: request, showTitle: false)
+                    if request.isPending {
+                        Divider().padding(.vertical, 4)
+                        DecisionBar(request: request, state: state).id(request.id)
                     }
                 }
+                DetailCard(title: "时间线") { meta }
+                if let fb = request.feedback, !fb.isEmpty {
+                    DetailCard(title: "拒绝原因") { Text(fb).font(.callout).textSelection(.enabled) }
+                }
+                if let err = request.error, !err.isEmpty {
+                    DetailCard(title: "错误") {
+                        Text(err).font(.callout).foregroundStyle(Palette.danger).textSelection(.enabled)
+                    }
+                }
+                if let out = request.output, !out.isEmpty {
+                    DetailCard(title: outputTitle) { CodeBox(text: out, maxHeight: 360) }
+                }
             }
-            .padding(18)
+            .padding(20)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: request.kindSymbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(request.statusColor)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(request.statusColor.opacity(0.14)))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(request.desc)
+                    .font(.system(size: 16, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                Text(verbatim: "\(request.server) · \(request.host) · #\(request.id)")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 8)
+            if request.isPending { DeadlineRing(request: request) }
+            StatusPill(request: request).fixedSize()
         }
     }
 
@@ -277,7 +377,7 @@ struct RequestDetail: View {
     }
 
     private var meta: some View {
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
             GridRow {
                 Text("提交").foregroundStyle(.secondary)
                 Text(Fmt.dateTime.string(from: request.createdAt.date))
@@ -296,6 +396,7 @@ struct RequestDetail: View {
             }
         }
         .font(.callout)
+        .monospacedDigit()
     }
 }
 

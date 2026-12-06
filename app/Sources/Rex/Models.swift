@@ -187,6 +187,18 @@ enum Fmt {
         return f
     }()
 
+    static let monthDay: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MM-dd"
+        return f
+    }()
+
+    /// Time of day for today, otherwise the date.
+    static func listTime(_ ms: Int64) -> String {
+        let d = ms.date
+        return (Calendar.current.isDateInToday(d) ? time : monthDay).string(from: d)
+    }
+
     static func bytes(_ n: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
     }

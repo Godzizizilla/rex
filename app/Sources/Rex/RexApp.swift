@@ -78,20 +78,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// A single SF Symbol: changing the label's view structure (e.g. adding a
+/// A single image: changing the label's view structure (e.g. adding a
 /// count Text) at runtime can loop AppKit's status item layout.
 struct MenuBarLabel: View {
     let state: AppState
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(nsImage: MenuBarIcon.image(icon))
     }
 
-    private var symbol: String {
-        if !state.connected { return "exclamationmark.shield" }
-        if !state.pending.isEmpty { return "exclamationmark.shield.fill" }
-        if state.daemon.auto.active { return "bolt.shield.fill" }
-        return "checkmark.shield"
+    private var icon: MenuBarIcon.State {
+        if !state.connected { return .disconnected }
+        if !state.pending.isEmpty { return .pending }
+        if state.daemon.auto.active { return .auto }
+        return .idle
     }
 }
 
